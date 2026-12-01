@@ -21,6 +21,175 @@ class PaymentController extends Controller
         $this->golomtBank = $golomtBank;
     }
 
+    public function receiveBooking(Request $request)
+    {
+        // Extract tour price per person (single selected value from list)
+        $rawPrice = $request->input('tour_price')
+            ?? $request->input('price_per_person')
+            ?? $request->input('price')
+            ?? $request->input('rate');
+        $pricePerPerson = $rawPrice !== null
+            ? (float) preg_replace('/[^0-9.]/', '', (string) $rawPrice)
+            : null;
+
+        // Selected tour type (single value)
+        $tourType = $request->input('tour_type')
+            ?? $request->input('type')
+            ?? 'Joining Tour';
+
+        // Selected travelers / pax
+        $rawPax = $request->input('selected_pax')
+            ?? $request->input('pax')
+            ?? $request->input('travelers')
+            ?? $request->input('number_of_travelers')
+            ?? 1;
+        $selectedPax = (int) preg_replace('/[^0-9]/', '', (string) $rawPax) ?: 1;
+
+        // Total price
+        $rawTotal = $request->input('total_price') ?? $request->input('total_amount');
+        if ($rawTotal !== null) {
+            $totalPrice = (float) preg_replace('/[^0-9.]/', '', (string) $rawTotal);
+        } elseif ($pricePerPerson !== null) {
+            $totalPrice = round($pricePerPerson * $selectedPax, 2);
+        } else {
+            $totalPrice = null;
+        }
+
+        // Deposit
+        $rawDeposit = $request->input('deposit_amount')
+            ?? $request->input('deposit')
+            ?? $request->input('reserve_deposit');
+        $depositAmount = $rawDeposit !== null
+            ? (float) preg_replace('/[^0-9.]/', '', (string) $rawDeposit)
+            : null;
+
+        // Charge amount
+        $rawAmount = $request->input('amount');
+        if ($rawAmount !== null) {
+            $amount = (float) preg_replace('/[^0-9.]/', '', (string) $rawAmount);
+        } elseif ($depositAmount !== null && $depositAmount > 0) {
+            $amount = $depositAmount;
+        } elseif ($totalPrice !== null) {
+            $amount = $totalPrice;
+        } elseif ($pricePerPerson !== null) {
+            $amount = $pricePerPerson;
+        } else {
+            $amount = 0;
+        }
+
+        // Highlights parsing
+        $highlights = $request->input('highlights');
+        if (is_string($highlights)) {
+            $decoded = json_decode($highlights, true);
+            if (is_array($decoded)) {
+                $highlights = $decoded;
+            } else {
+                $highlights = array_values(array_filter(array_map('trim', preg_split('/[\r\n]+/', $highlights))));
+            }
+        }
+
+        // Route parsing
+        $route = $request->input('route');
+        if (is_string($route)) {
+            $decoded = json_decode($route, true);
+            if (is_array($decoded)) {
+                $route = $decoded;
+            } else {
+                $route = array_values(array_filter(array_map('trim', preg_split('/(->|→|,)/', $route))));
+            }
+        }
+
+        // Pricing tiers parsing
+        $pricingTiers = $request->input('pricing_tiers');
+        if (is_string($pricingTiers)) {
+            $decoded = json_decode($pricingTiers, true);
+            if (is_array($decoded)) {
+                $pricingTiers = $decoded;
+            }
+        }
+
+        // Travel dates parsing
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        if (!$startDate && $request->filled('travel_date')) {
+            $dates = preg_split('/(–|-|to)/u', (string) $request->input('travel_date'));
+            if (count($dates) >= 2) {
+                try {
+                    $startDate = \Carbon\Carbon::parse(trim($dates[0]))->toDateString();
+                    $endDate = \Carbon\Carbon::parse(trim($dates[1]))->toDateString();
+                } catch (\Exception $e) {
+                    // Ignore parse errors
+                }
+            }
+        }
+
+        $title = $request->input('title')
+            ?? $request->input('tour_name')
+            ?? $request->input('product_title')
+            ?? 'Tour Booking';
+
+        $product = Product::create([
+            'title' => $title,
+            'tour_code' => $request->input('tour_code') ?? $request->input('tour_id') ?? $request->input('code'),
+            'tour_url' => $request->input('tour_url') ?? $request->input('url') ?? $request->input('website'),
+            'tour_type' => $tourType,
+            'duration' => $request->input('duration'),
+            'days' => $request->input('days') ? (int) $request->input('days') : null,
+            'nights' => $request->input('nights') ? (int) $request->input('nights') : null,
+            'image' => $request->input('image') ?? $request->input('image_url'),
+            'description' => $request->input('description') ?? $request->input('overview'),
+            'highlights' => $highlights,
+            'route' => $route,
+            'selected_pax' => $selectedPax,
+            'price_per_person' => $pricePerPerson,
+            'total_price' => $totalPrice,
+            'amount' => $amount,
+            'deposit_amount' => $depositAmount,
+            'pricing_tiers' => $pricingTiers,
+            'price_note' => $request->input('price_note'),
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'is_active' => true,
+        ]);
+
+        // Customer Details Pre-filling
+        $firstName = $request->input('first_name');
+        $lastName = $request->input('last_name');
+        if (!$firstName && $request->filled('full_name')) {
+            $parts = explode(' ', trim((string) $request->input('full_name')), 2);
+            $firstName = $parts[0] ?? '';
+            $lastName = $parts[1] ?? '';
+        }
+
+        $countryId = $request->input('country_id');
+        if (!$countryId && $request->filled('nationality')) {
+            $country = \App\Models\Country::where('name', 'LIKE', '%' . $request->input('nationality') . '%')->first();
+            if ($country) {
+                $countryId = $country->id;
+            }
+        }
+
+        session()->flash('prefilled_booking', [
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'email' => $request->input('email') ?? $request->input('email_address'),
+            'phone' => $request->input('phone') ?? $request->input('whatsapp'),
+            'country_id' => $countryId,
+            'order_note' => $request->input('order_note') ?? $request->input('message') ?? $request->input('special_request'),
+        ]);
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Booking received successfully',
+                'product_id' => $product->id,
+                'payment_url' => route('payment.form', $product->id),
+            ]);
+        }
+
+        return redirect()->route('payment.form', $product->id);
+    }
+
     public function showForm($id = null)
     {
         $countries = \App\Models\Country::whereNull('parent_id')->orderBy('name')->get();

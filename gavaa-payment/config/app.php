@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Kerege Travel'),
+
+    'logo' => env('APP_LOGO', '/images/logo.png'),
 
     /*
     |--------------------------------------------------------------------------

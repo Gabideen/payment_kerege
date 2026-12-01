@@ -9,6 +9,9 @@
 <body class="bg-gray-100 min-h-screen flex items-center justify-center">
     <div class="max-w-lg mx-auto p-8">
         <div class="bg-white rounded-lg shadow-md p-8 text-center">
+            <div class="mb-6 flex justify-center">
+                <img src="{{ config('app.logo', asset('images/logo.png')) }}" alt="Kerege Travel" class="h-10 w-auto object-contain">
+            </div>
             <div class="text-green-500 text-6xl mb-4">&#10003;</div>
             <h1 class="text-2xl font-bold text-gray-800 mb-2">Payment Successful!</h1>
             <p class="text-gray-600 mb-6">Thank you for your payment. Your transaction has been completed.</p>

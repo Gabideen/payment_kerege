@@ -9,6 +9,9 @@
 <body class="bg-gray-100 min-h-screen flex items-center justify-center">
     <div class="max-w-lg mx-auto p-8">
         <div class="bg-white rounded-lg shadow-md p-8 text-center">
+            <div class="mb-6 flex justify-center">
+                <img src="{{ config('app.logo', asset('images/logo.png')) }}" alt="Kerege Travel" class="h-10 w-auto object-contain">
+            </div>
             <div class="text-red-500 text-6xl mb-4">&#10007;</div>
             <h1 class="text-2xl font-bold text-gray-800 mb-2">Payment Failed</h1>
             <p class="text-gray-600 mb-6">We're sorry, but your payment could not be processed. This may be due to insufficient funds, an expired card, or a bank decline.</p>
