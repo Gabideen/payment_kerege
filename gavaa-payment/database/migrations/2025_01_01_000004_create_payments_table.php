@@ -24,9 +24,12 @@ return new class extends Migration
             $table->string('phone');
             $table->string('email');
             $table->text('order_note')->nullable();
-            $table->string('invoice_no')->nullable();
             $table->softDeletes();
             $table->timestamps();
+            // Added later on the live database by
+            // 2025_04_09_031320_page_add_slug_and_payment_add_invoice_id,
+            // so it is declared last to keep a fresh install column-identical.
+            $table->string('invoice_no')->nullable();
         });
     }
 

@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('payment_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('payment_id')->constrained('payments')->onDelete('cascade');
+            $table->foreignId('payment_id')->constrained('payments');
             $table->text('request_body')->nullable();
             $table->text('response_body')->nullable();
             $table->softDeletes();

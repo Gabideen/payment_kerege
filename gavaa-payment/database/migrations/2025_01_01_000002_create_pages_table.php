@@ -12,9 +12,12 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->text('content');
-            $table->string('slug')->nullable();
             $table->softDeletes();
             $table->timestamps();
+            // Added later on the live database by
+            // 2025_04_09_031320_page_add_slug_and_payment_add_invoice_id,
+            // so it is declared last to keep a fresh install column-identical.
+            $table->string('slug')->nullable();
         });
     }
 

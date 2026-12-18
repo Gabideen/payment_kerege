@@ -253,7 +253,7 @@
                                         Reserve Deposit: <span class="text-amber-800 font-extrabold">US$ {{ number_format($product->deposit_amount, 2) }}</span>
                                     </p>
                                     <p class="text-amber-800/90 mt-1">
-                                        A deposit is required to confirm your booking. The remaining balance can be paid later as per our terms.
+                                        A deposit of 30% of the total tour price is required to confirm your booking.
                                     </p>
                                 </div>
                             </div>
@@ -322,6 +322,7 @@
                             @php
                                 $deposit = $product->deposit_amount ?? 0;
                                 $fullAmount = $product->total_price ?? $product->amount;
+                                $prefill = static fn (string $key) => old($key, $product->{$key} ?? null);
                             @endphp
 
                             @if($product->selected_pax && $product->price_per_person)
@@ -394,7 +395,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
-                                    <input type="text" name="first_name" value="{{ old('first_name', session('prefilled_booking.first_name')) }}" required
+                                    <input type="text" name="first_name" value="{{ $prefill('first_name') }}" required
                                            placeholder="e.g. John"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('first_name') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -402,7 +403,7 @@
 
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
-                                    <input type="text" name="last_name" value="{{ old('last_name', session('prefilled_booking.last_name')) }}" required
+                                    <input type="text" name="last_name" value="{{ $prefill('last_name') }}" required
                                            placeholder="e.g. Doe"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('last_name') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -410,7 +411,7 @@
 
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
-                                    <input type="email" name="email" value="{{ old('email', session('prefilled_booking.email')) }}" required
+                                    <input type="email" name="email" value="{{ $prefill('email') }}" required
                                            placeholder="john.doe@example.com"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('email') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -418,7 +419,7 @@
 
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Phone / WhatsApp *</label>
-                                    <input type="text" name="phone" value="{{ old('phone', session('prefilled_booking.phone')) }}" required
+                                    <input type="text" name="phone" value="{{ $prefill('phone') }}" required
                                            placeholder="+1 234 567 8900"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('phone') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -426,7 +427,7 @@
 
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Company Name (Optional)</label>
-                                    <input type="text" name="company_name" value="{{ old('company_name') }}"
+                                    <input type="text" name="company_name" value="{{ $prefill('company_name') }}"
                                            placeholder="Company or organization"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                 </div>
@@ -450,7 +451,7 @@
                                             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                         <option value="">Select country</option>
                                         @foreach($countries as $country)
-                                            <option value="{{ $country->id }}" {{ (old('country_id') ?? session('prefilled_booking.country_id')) == $country->id ? 'selected' : '' }}>
+                                            <option value="{{ $country->id }}" {{ (string) $prefill('country_id') === (string) $country->id ? 'selected' : '' }}>
                                                 {{ $country->name }}
                                             </option>
                                         @endforeach
@@ -460,7 +461,7 @@
 
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Street Address *</label>
-                                    <input type="text" name="street_address" value="{{ old('street_address') }}" required
+                                    <input type="text" name="street_address" value="{{ $prefill('street_address') }}" required
                                            placeholder="House number and street name"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('street_address') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -468,7 +469,7 @@
 
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Town / City *</label>
-                                    <input type="text" name="town_city" value="{{ old('town_city') }}" required
+                                    <input type="text" name="town_city" value="{{ $prefill('town_city') }}" required
                                            placeholder="City"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('town_city') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -476,14 +477,14 @@
 
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">State / Province</label>
-                                    <input type="text" name="state" value="{{ old('state') }}"
+                                    <input type="text" name="state" value="{{ $prefill('state') }}"
                                            placeholder="State or Region"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                 </div>
 
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">ZIP / Postal Code *</label>
-                                    <input type="text" name="zipcode" value="{{ old('zipcode') }}" required
+                                    <input type="text" name="zipcode" value="{{ $prefill('zipcode') }}" required
                                            placeholder="Postal code"
                                            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                                     @error('zipcode') <span class="text-red-500 text-xs mt-0.5 block">{{ $message }}</span> @enderror
@@ -496,7 +497,7 @@
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Message / Special Request</label>
                             <textarea name="order_note" rows="3"
                                       placeholder="Tell us about your interests, dietary preferences, or any special requests..."
-                                      class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">{{ old('order_note', session('prefilled_booking.order_note')) }}</textarea>
+                                      class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">{{ $prefill('order_note') }}</textarea>
                         </div>
 
                         {{-- Terms Agreement --}}

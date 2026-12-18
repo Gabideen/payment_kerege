@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\PaymentSuccessMail;
+use App\Models\Country;
 use App\Models\Payment;
 use App\Models\PaymentRequest;
 use App\Models\Product;
@@ -123,6 +124,29 @@ class PaymentController extends Controller
             }
         }
 
+        // Customer Contact Information
+        $firstName = $request->input('first_name');
+        $lastName = $request->input('last_name');
+        if (!$firstName && $request->filled('full_name')) {
+            $parts = preg_split('/\s+/', trim((string) $request->input('full_name')), 2);
+            $firstName = $parts[0] ?? '';
+            $lastName = $parts[1] ?? '';
+        }
+
+        $countryId = $request->input('country_id');
+        if (!$countryId && $request->filled('nationality')) {
+            $nationality = trim((string) $request->input('nationality'));
+            $country = Country::whereNull('parent_id')->where('name', $nationality)->first()
+                ?? Country::whereNull('parent_id')->where('name', 'LIKE', '%' . $nationality . '%')->first();
+            if ($country) {
+                $countryId = $country->id;
+            }
+        }
+
+        $email = $request->input('email') ?? $request->input('email_address');
+        $phone = $request->input('phone') ?? $request->input('whatsapp');
+        $orderNote = $request->input('order_note') ?? $request->input('message') ?? $request->input('special_request');
+
         $title = $request->input('title')
             ?? $request->input('tour_name')
             ?? $request->input('product_title')
@@ -150,49 +174,31 @@ class PaymentController extends Controller
             'start_date' => $startDate,
             'end_date' => $endDate,
             'is_active' => true,
+            'first_name' => $firstName ?: null,
+            'last_name' => $lastName ?: null,
+            'email' => $email ?: null,
+            'phone' => $phone ?: null,
+            'country_id' => $countryId ?: null,
+            'order_note' => $orderNote ?: null,
         ]);
 
-        // Customer Details Pre-filling
-        $firstName = $request->input('first_name');
-        $lastName = $request->input('last_name');
-        if (!$firstName && $request->filled('full_name')) {
-            $parts = explode(' ', trim((string) $request->input('full_name')), 2);
-            $firstName = $parts[0] ?? '';
-            $lastName = $parts[1] ?? '';
-        }
-
-        $countryId = $request->input('country_id');
-        if (!$countryId && $request->filled('nationality')) {
-            $country = \App\Models\Country::where('name', 'LIKE', '%' . $request->input('nationality') . '%')->first();
-            if ($country) {
-                $countryId = $country->id;
-            }
-        }
-
-        session()->flash('prefilled_booking', [
-            'first_name' => $firstName,
-            'last_name' => $lastName,
-            'email' => $request->input('email') ?? $request->input('email_address'),
-            'phone' => $request->input('phone') ?? $request->input('whatsapp'),
-            'country_id' => $countryId,
-            'order_note' => $request->input('order_note') ?? $request->input('message') ?? $request->input('special_request'),
-        ]);
+        $paymentUrl = route('payment.form', $product->id);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
                 'message' => 'Booking received successfully',
                 'product_id' => $product->id,
-                'payment_url' => route('payment.form', $product->id),
+                'payment_url' => $paymentUrl,
             ]);
         }
 
-        return redirect()->route('payment.form', $product->id);
+        return redirect()->to($paymentUrl);
     }
 
     public function showForm($id = null)
     {
-        $countries = \App\Models\Country::whereNull('parent_id')->orderBy('name')->get();
+        $countries = Country::whereNull('parent_id')->orderBy('name')->get();
 
         $product = $id
             ? Product::find($id)

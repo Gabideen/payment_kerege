@@ -96,6 +96,29 @@ class ProductResource extends Resource
                         Forms\Components\DatePicker::make('end_date'),
                         Forms\Components\Toggle::make('is_active')->default(true),
                     ])->columns(2),
+
+                Forms\Components\Section::make('Customer Contact Information')
+                    ->collapsed()
+                    ->schema([
+                        Forms\Components\TextInput::make('first_name')
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('last_name')
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('email')
+                            ->email()
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('phone')
+                            ->maxLength(255),
+                        Forms\Components\Select::make('country_id')
+                            ->label('Country / Nationality')
+                            ->relationship('country', 'name')
+                            ->searchable()
+                            ->preload(),
+                        Forms\Components\Textarea::make('order_note')
+                            ->label('Message / Special Request')
+                            ->rows(3)
+                            ->columnSpanFull(),
+                    ])->columns(2),
             ]);
     }
 
